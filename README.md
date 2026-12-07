@@ -260,26 +260,24 @@ AI assistance was used to help structure entities, repositories, service-layer l
 
 Generated code was reviewed and adjusted during implementation. The application was compiled, run locally and checked through database queries, API requests and automated tests.
 
-### 3. Rejected Implementation Approach
+### 3. Rejected Code
 
-**Illustrative unsafe read-then-write pattern:**
+An unsafe read-then-write stock deduction approach was considered and rejected:
 
 ```java
-Product product = repository.findBySku(sku).orElseThrow();
+Product product = productRepository.findBySku(sku).orElseThrow();
 
 if (product.getAvailableQuantity() >= requested) {
     product.setAvailableQuantity(
         product.getAvailableQuantity() - requested
     );
-    repository.save(product);
+    productRepository.save(product);
 }
 ```
 
-This pattern was rejected because two simultaneous requests can read the same available quantity before either update is committed. Both requests may believe the last unit is available.
+**Why I rejected it:** Under concurrent requests, two buyers could read the same available stock before either transaction saves its update. Both might believe the last unit is available, creating an overselling risk.
 
-StockSync instead uses a conditional atomic SQL update and checks the affected-row count. This makes the stock check and deduction one database operation, preventing both competing orders from claiming the same final unit.
-
-This snippet illustrates the rejected implementation pattern rather than claiming it was copied into the final application.
+**Final decision:** I used an atomic SQL update with a stock availability condition. The database deducts stock only when sufficient quantity remains. The concurrency test verifies that when two simultaneous orders compete for one unit, only one succeeds.
 
 ### 4. Design Decision and Alternative Considered
 
