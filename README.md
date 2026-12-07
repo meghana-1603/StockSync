@@ -280,6 +280,16 @@ The alternative can allow two simultaneous requests to read the same last unit b
 
 A simple read-then-write stock update was not used because it does not safely protect the last unit under concurrent requests. The implementation instead uses a conditional update and checks the affected-row count.
 
+// Unsafe read-then-write approach
+Product product = repository.findBySku(sku).orElseThrow();
+
+if (product.getAvailableQuantity() >= requested) {
+    product.setAvailableQuantity(
+        product.getAvailableQuantity() - requested
+    );
+    repository.save(product);
+}
+
 ### Hardest case tested
 
 Two simultaneous orders attempted to purchase the last available unit.
