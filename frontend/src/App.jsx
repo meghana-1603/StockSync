@@ -17,9 +17,7 @@ function App() {
   const [messageType, setMessageType] = useState("info");
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [importPath, setImportPath] = useState(
-    "C:\\Users\\varsh\\Projects\\StockSync\\inventory_messy.csv"
-  );
+  const [selectedFile, setSelectedFile] = useState(null);
   const [importResult, setImportResult] = useState(null);
 
   async function loadProducts(showMessage = false) {
@@ -87,13 +85,21 @@ function App() {
 
   async function runImport(e) {
     e.preventDefault();
+
+    if (!selectedFile) {
+      setMessage("Please select a CSV file first.");
+      setMessageType("error");
+      return;
+    }
+
     setBusy(true);
     setMessage("");
 
     try {
-      const response = await axios.post("/api/import", {
-        filePath: importPath,
-      });
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      const response = await axios.post("/api/import", formData);
 
       setImportResult(response.data);
       setMessage("Inventory reconciliation completed successfully.");
@@ -101,7 +107,7 @@ function App() {
       await loadProducts();
     } catch (error) {
       setMessage(
-        error.response?.data?.message || "Import failed. Check the file path."
+        error.response?.data?.message || "Import failed. Please try again."
       );
       setMessageType("error");
     } finally {
@@ -266,12 +272,16 @@ function App() {
             <p>Import a CSV file and review reconciliation outcomes.</p>
 
             <form onSubmit={runImport}>
-              <label>CSV file path</label>
+              <label>Choose CSV File</label>
               <input
-                value={importPath}
-                onChange={e => setImportPath(e.target.value)}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={e => setSelectedFile(e.target.files[0] || null)}
                 required
               />
+              {selectedFile && (
+                <p>Selected file: {selectedFile.name}</p>
+              )}
               <button className="primary" disabled={busy} type="submit">
                 {busy ? "Processing..." : "Run reconciliation"}
               </button>

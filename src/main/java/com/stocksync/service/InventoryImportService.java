@@ -1,20 +1,16 @@
 
 package com.stocksync.service;
 
-import com.stocksync.entity.*;
-import com.stocksync.repository.*;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 @Service
 public class InventoryImportService {
 
@@ -35,8 +31,7 @@ public class InventoryImportService {
     }
 
     @Transactional
-    public ImportBatch importCsv(String filePath) throws IOException {
-
+public ImportBatch importCsv(InputStream inputStream, String fileName) throws IOException {
         int unchanged = 0;
         int corrected = 0;
         int merged = 0;
@@ -45,8 +40,9 @@ public class InventoryImportService {
 
         Map<String, Product> processed = new HashMap<>();
 
-        try (BufferedReader reader =
-                     Files.newBufferedReader(Path.of(filePath))) {
+try (BufferedReader reader =
+             new BufferedReader(new InputStreamReader(
+                     inputStream, StandardCharsets.UTF_8))) {
 
             String line;
             reader.readLine(); // Skip CSV header
@@ -158,7 +154,7 @@ public class InventoryImportService {
             }
         }
 
-        ImportBatch batch = new ImportBatch("inventory_messy.csv");
+ImportBatch batch = new ImportBatch(fileName);
         batch.setTotalRows(rowNumber - 1);
         batch.setImportedUnchanged(unchanged);
         batch.setCorrectedAndImported(corrected);

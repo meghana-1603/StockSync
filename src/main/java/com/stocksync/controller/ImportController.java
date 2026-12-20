@@ -1,10 +1,10 @@
-
 package com.stocksync.controller;
 
 import com.stocksync.entity.ImportBatch;
 import com.stocksync.service.InventoryImportService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
@@ -18,20 +18,29 @@ public class ImportController {
         this.importService = importService;
     }
 
-    public record ImportRequest(String filePath) {}
-
-    @PostMapping
+    @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<?> importInventory(
-            @RequestBody ImportRequest request) {
+            @RequestParam("file") MultipartFile file) {
 
-        if (request.filePath() == null || request.filePath().isBlank()) {
+        if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest()
-                    .body("File path is required");
+                    .body("Please select a CSV file");
         }
+
+        String fileName = file.getOriginalFilename();
+
+        if (fileName == null || !fileName.toLowerCase().endsWith(".csv")) {
+            return ResponseEntity.badRequest()
+                    .body("Only CSV files are allowed");
+        }
+
+        // Remove any directory information from the supplied filename.
+        fileName = fileName.replace("\\", "/");
+        fileName = fileName.substring(fileName.lastIndexOf('/') + 1);
 
         try {
             ImportBatch batch =
-                    importService.importCsv(request.filePath());
+                    importService.importCsv(file.getInputStream(), fileName);
 
             return ResponseEntity.ok(batch);
 
