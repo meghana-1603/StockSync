@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://stocksync-api-be49.onrender.com/api/$1"
+    }
+  ]
+}
